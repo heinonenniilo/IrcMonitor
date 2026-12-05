@@ -9,14 +9,16 @@ using Microsoft.EntityFrameworkCore;
 namespace IrcMonitor.Application.Statistics.Queries;
 public class GetYearlyStatisticsQuery: IRequest<YearlyStatisticsVm>
 {
-    public GetYearlyStatisticsQuery(int year, Guid channelId, List<string> nick)
+    public GetYearlyStatisticsQuery(int yearFrom, int yearTo, Guid channelId, List<string> nick)
     {
-        Year = year;
+        YearFrom = yearFrom;
+        YearTo = yearTo;
         ChannelId = channelId;
         Nick = nick;
     }
 
-    public int Year { get; set; }
+    public int YearFrom { get; set; }
+    public int YearTo { get; set; }
     public Guid ChannelId { get; set; }
     public List<string> Nick { get; set; }
 }
@@ -46,7 +48,7 @@ public class GetYearlyStatisticsQueryHandler : IRequestHandler<GetYearlyStatisti
             throw new ForbiddenAccessException();
         }
 
-        var query = _context.TimeGroupedRows.Where(x => x.ChannelId == channel.Id && x.Year == request.Year);
+        var query = _context.TimeGroupedRows.Where(x => x.ChannelId == channel.Id && x.Year >= request.YearFrom && x.Year <= request.YearTo);
 
         var hasNickFilter = false;
         if (request.Nick != null && request.Nick.Any())
@@ -56,30 +58,35 @@ public class GetYearlyStatisticsQueryHandler : IRequestHandler<GetYearlyStatisti
         }
 
         var months = Enumerable.Range(1, 12);
+        var years = Enumerable.Range(request.YearFrom, Math.Max(request.YearTo - request.YearFrom + 1, 1)).ToList();
         if (hasNickFilter)
         {
-            var grouped = query.GroupBy(x => new { x.Nick, x.Month }).Select(d => new
+            var grouped = await query.GroupBy(x => new { x.Nick, x.Year, x.Month }).Select(d => new
             {
+                d.Key.Year,
                 d.Key.Month,
                 d.Key.Nick,
                 Count = d.Sum(d => d.Count)
-            });
+            }).ToListAsync(cancellationToken);
 
             var datasets = new List<BarCharDataSet>();
 
-            request?.Nick?.ForEach(nick =>
+            request.Nick.ForEach(nick =>
             {
-                var values = new List<int>();
-                foreach (var month in months)
+                foreach (var year in years)
                 {
-                    values.Add(grouped.Where(d => d.Nick.ToLower() == nick.ToLower() && d.Month == month).Sum(d => d.Count));
-                }
+                    var values = new List<int>();
+                    foreach (var month in months)
+                    {
+                        values.Add(grouped.Where(d => d.Nick.ToLower() == nick.ToLower() && d.Year == year && d.Month == month).Sum(d => d.Count));
+                    }
 
-                datasets.Add(new BarCharDataSet()
-                {
-                    Label = nick,
-                    Values = values
-                });
+                    datasets.Add(new BarCharDataSet()
+                    {
+                        Label = years.Count > 1 ? $"{nick} {year}" : nick,
+                        Values = values
+                    });
+                }
             });
 
             var returnModel = new BarChartReturnModel()
@@ -92,7 +99,8 @@ public class GetYearlyStatisticsQueryHandler : IRequestHandler<GetYearlyStatisti
             return new YearlyStatisticsVm()
             {
                 Channel = channel.Name,
-                Year = request.Year,
+                Year = request.YearFrom,
+                YearTo = request.YearTo,
                 ChannelId = channel.Guid,
                 Rows = returnModel
             };
@@ -100,38 +108,32 @@ public class GetYearlyStatisticsQueryHandler : IRequestHandler<GetYearlyStatisti
         }
         else
         {
-            var monthlyRows = await query.GroupBy(x => x.Month).Select(x => new
+            var monthlyRows = await query.GroupBy(x => new { x.Year, x.Month }).Select(x => new
             {
-                Label = "",
-                Identifier = x.Key,
+                x.Key.Year,
+                x.Key.Month,
                 Count = x.Sum(x => x.Count)
             }).ToListAsync(cancellationToken);
 
-            monthlyRows.AddRange(months.Where(d => !monthlyRows.Select(d => d.Identifier).Contains(d) ).Select(d => new
+            var identifiers = months.ToList();
+            var labels = months.Select(CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName).ToList();
+            var datasets = years.Select(year => new BarCharDataSet()
             {
-                Label = "",
-                Identifier = d,
-                Count = 0
-            }));
-
-            var identifiers = monthlyRows.OrderBy(x => x.Identifier).Select(d => d.Identifier).ToList();
-            var labels = monthlyRows.OrderBy(x => x.Identifier).Select(d => CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(d.Identifier)).ToList();
-            var dataset = new BarCharDataSet()
-            {
-                Label = channel.Name,
-                Values = monthlyRows.OrderBy(x => x.Identifier).Select(x => x.Count).ToList(),
-            };
+                Label = years.Count > 1 ? $"{channel.Name} {year}" : channel.Name,
+                Values = months.Select(month => monthlyRows.Where(r => r.Year == year && r.Month == month).Sum(r => r.Count)).ToList()
+            }).ToList();
 
             return new YearlyStatisticsVm()
             {
                 ChannelId = channel.Guid,
-                Year = request.Year,
+                Year = request.YearFrom,
+                YearTo = request.YearTo,
                 Channel = channel.Name,
                 Rows = new BarChartReturnModel()
                 {
                     Labels = labels,
                     Identifiers = identifiers,
-                    DataSets = new List<BarCharDataSet> { dataset }
+                    DataSets = datasets
                 }
             };
 

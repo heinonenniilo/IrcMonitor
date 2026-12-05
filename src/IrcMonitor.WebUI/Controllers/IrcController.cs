@@ -32,9 +32,9 @@ public class IrcController : ApiControllerBase
     }
 
     [HttpGet(template: "statistics/{channelId}/{year}")]
-    public async Task<YearlyStatisticsVm> GetYearlyStatistics([FromRoute] Guid channelId, [FromRoute] int year, [FromQuery] List<string> ?nick)
+    public async Task<YearlyStatisticsVm> GetYearlyStatistics([FromRoute] Guid channelId, [FromRoute] int year, [FromQuery] List<string> ?nick, [FromQuery] int? yearTo)
     {
-        return await Mediator.Send(new GetYearlyStatisticsQuery(year, channelId, nick));
+        return await Mediator.Send(new GetYearlyStatisticsQuery(year, yearTo ?? year, channelId, nick));
     }
 
     [HttpGet(template: "statistics/nicks/{channelId}")]
