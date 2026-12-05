@@ -50,6 +50,12 @@ export interface YearlyStatisticsVm {
      * @memberof YearlyStatisticsVm
      */
     channel?: string;
+    /**
+     * 
+     * @type {number}
+     * @memberof YearlyStatisticsVm
+     */
+    yearTo?: number;
 }
 
 /**
@@ -77,6 +83,7 @@ export function YearlyStatisticsVmFromJSONTyped(json: any, ignoreDiscriminator: 
         'channelId': json['channelId'],
         'year': !exists(json, 'year') ? undefined : json['year'],
         'channel': !exists(json, 'channel') ? undefined : json['channel'],
+        'yearTo': !exists(json, 'yearTo') ? undefined : json['yearTo'],
     };
 }
 
@@ -93,6 +100,7 @@ export function YearlyStatisticsVmToJSON(value?: YearlyStatisticsVm | null): any
         'channelId': value.channelId,
         'year': value.year,
         'channel': value.channel,
+        'yearTo': value.yearTo,
     };
 }
 

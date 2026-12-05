@@ -9,7 +9,7 @@ import { useApiHook } from "hooks/useApiHook";
 import moment from "moment";
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { getChannels, getSelectecChannel } from "reducers/userReducer";
 import { dateFormat } from "utilities/dateUtils";
 import { routes } from "utilities/routes";
@@ -18,7 +18,10 @@ export const YearlyStatisticsView: React.FC = () => {
   const { year } = useParams<{ year: string }>();
   const selectedChannel = useSelector(getSelectecChannel);
   const channels = useSelector(getChannels);
-  const [selectedYear, setSelectedYear] = useState<number | undefined>(undefined);
+  const selectedYear = year ? parseInt(year, 10) : undefined;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const yearTo = Number(searchParams.get("yearTo"));
+  const selectedYearTo = years.includes(yearTo) && yearTo >= selectedYear ? yearTo : undefined;
   const [yearlyResponse, setYearlyResponse] = useState<YearlyStatisticsVm | undefined>(undefined);
   const [nickResponse, setNickResponse] = useState<StatisticsVmBase | undefined>(undefined);
   const [hourlyResponse, setHourlyResponse] = useState<StatisticsVmBase | undefined>(undefined);
@@ -31,18 +34,14 @@ export const YearlyStatisticsView: React.FC = () => {
 
   const apiHook = useApiHook();
   useEffect(() => {
-    if (year) {
-      setSelectedYear(parseInt(year, 10));
-    }
-  }, [year]);
-
-  useEffect(() => {
     if (selectedYear !== undefined && selectedChannel && apiHook.ircApi) {
       setIsLoadingYearlyData(true);
-      setIsLoadingNickData(true);
-      setIsLoadingHourlyData(true);
       apiHook.ircApi
-        .ircGetYearlyStatistics({ year: selectedYear, channelId: selectedChannel })
+        .ircGetYearlyStatistics({
+          year: selectedYear,
+          channelId: selectedChannel,
+          yearTo: selectedYearTo
+        })
         .then((res) => {
           setYearlyResponse(res);
           setIsLoadingYearlyData(false);
@@ -51,7 +50,13 @@ export const YearlyStatisticsView: React.FC = () => {
           setIsLoadingYearlyData(false);
           console.error(er);
         });
+    }
+  }, [selectedYear, selectedYearTo, selectedChannel, apiHook.ircApi]);
 
+  useEffect(() => {
+    if (selectedYear !== undefined && selectedChannel && apiHook.ircApi) {
+      setIsLoadingNickData(true);
+      setIsLoadingHourlyData(true);
       apiHook.ircApi
         .ircGetNickBasedStatistics({
           channelId: selectedChannel,
@@ -89,13 +94,32 @@ export const YearlyStatisticsView: React.FC = () => {
     }
   };
 
+  const monthlyPoints = yearlyResponse?.rows.dataSets.flatMap((dataSet, yearIndex) =>
+    yearlyResponse.rows.identifiers.map((month, monthIndex) => ({
+      year: yearlyResponse.year + yearIndex,
+      month,
+      label: `${month}/${yearlyResponse.year + yearIndex}`,
+      value: dataSet.values[monthIndex]
+    }))
+  );
+  const monthlyRows = monthlyPoints
+    ? {
+        labels: monthlyPoints.map((point) => point.label),
+        identifiers: monthlyPoints.map((point) => point.month),
+        dataSets: [{
+          label: yearlyResponse.channel,
+          values: monthlyPoints.map((point) => point.value)
+        }]
+      }
+    : undefined;
+
   const handleMonthClick = (index: number) => {
-    const correspondingMonth = yearlyResponse?.rows.identifiers[index];
+    const correspondingMonth = monthlyPoints?.[index];
 
     if (correspondingMonth) {
       const startMoment = moment({
-        year: yearlyResponse?.year,
-        month: correspondingMonth - 1,
+        year: correspondingMonth.year,
+        month: correspondingMonth.month - 1,
         day: 1
       });
 
@@ -114,13 +138,23 @@ export const YearlyStatisticsView: React.FC = () => {
     <AppContentWrapper
       titleParts={[
         { text: `${matchingChannel?.name}`, to: `${routes.statistics}` },
-        { text: year.toString() }
+        { text: selectedYearTo === undefined ? year : `${year}–${selectedYearTo}` }
       ]}
       isLoading={isLoadingYearlyData || isLoadingNickData || isLoadingHourlyData}
       leftMenu={
         <YearlyViewMenu
           years={years}
           selectedYear={selectedYear}
+          selectedYearTo={selectedYearTo}
+          onChangeYearTo={(yearTo) => {
+            const params = new URLSearchParams(searchParams);
+            if (yearTo === undefined) {
+              params.delete("yearTo");
+            } else {
+              params.set("yearTo", yearTo.toString());
+            }
+            setSearchParams(params);
+          }}
           onChangeYear={(year) => {
             navigate(`${routes.statistics}/${year}`);
           }}
@@ -170,7 +204,7 @@ export const YearlyStatisticsView: React.FC = () => {
         sx={{ maxHeight: { lg: "300px", xl: "50%" } }}
       >
         <BarChartComponent
-          rows={yearlyResponse?.rows}
+          rows={monthlyRows}
           dataSetLabel={yearlyResponse?.channel ?? ""}
           chartTitle={"Monthly statistics"}
           showPointerOnHover

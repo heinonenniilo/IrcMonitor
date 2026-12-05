@@ -12,8 +12,10 @@ export interface YearlyViewMenuProps {
   nicks?: NickWithCount[];
 
   selectedYear?: number;
+  selectedYearTo?: number;
   selectedNicks?: string[];
   onChangeYear?: (year: number) => void;
+  onChangeYearTo?: (year?: number) => void;
   onChangeNick?: (nick: string, select: boolean) => void;
 }
 
@@ -21,8 +23,10 @@ export const YearlyViewMenu: React.FC<YearlyViewMenuProps> = ({
   years,
   nicks,
   selectedYear,
+  selectedYearTo,
   selectedNicks,
   onChangeYear,
+  onChangeYearTo,
   onChangeNick
 }) => {
   const [isNickMenuOpen, setIsNickMenuOpen] = useState(false);
@@ -48,6 +52,30 @@ export const YearlyViewMenu: React.FC<YearlyViewMenuProps> = ({
                 {y}
               </MenuItem>
             ))}
+          </Select>
+        </FormControl>
+      ) : null}
+
+      {years && onChangeYearTo ? (
+        <FormControl fullWidth sx={{ mt: 4 }}>
+          <InputLabel id="year-to-select-label">Year to</InputLabel>
+          <Select
+            labelId="year-to-select-label"
+            id="year-to-select"
+            value={selectedYearTo ?? ""}
+            label="Year to"
+            onChange={(event) => {
+              onChangeYearTo(event.target.value === "" ? undefined : Number(event.target.value));
+            }}
+          >
+            <MenuItem value="">None</MenuItem>
+            {years
+              .filter((y) => selectedYear === undefined || y >= selectedYear)
+              .map((y) => (
+                <MenuItem value={y} key={`year-to-${y}`}>
+                  {y}
+                </MenuItem>
+              ))}
           </Select>
         </FormControl>
       ) : null}

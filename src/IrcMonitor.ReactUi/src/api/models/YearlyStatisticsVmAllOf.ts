@@ -25,6 +25,12 @@ export interface YearlyStatisticsVmAllOf {
      * @memberof YearlyStatisticsVmAllOf
      */
     channel?: string;
+    /**
+     * 
+     * @type {number}
+     * @memberof YearlyStatisticsVmAllOf
+     */
+    yearTo?: number;
 }
 
 /**
@@ -47,6 +53,7 @@ export function YearlyStatisticsVmAllOfFromJSONTyped(json: any, ignoreDiscrimina
     return {
         
         'channel': !exists(json, 'channel') ? undefined : json['channel'],
+        'yearTo': !exists(json, 'yearTo') ? undefined : json['yearTo'],
     };
 }
 
@@ -60,6 +67,7 @@ export function YearlyStatisticsVmAllOfToJSON(value?: YearlyStatisticsVmAllOf | 
     return {
         
         'channel': value.channel,
+        'yearTo': value.yearTo,
     };
 }
 

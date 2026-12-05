@@ -71,6 +71,7 @@ export interface IrcGetYearlyStatisticsRequest {
     channelId: string;
     year: number;
     nick?: Array<string> | null;
+    yearTo?: number | null;
 }
 
 /**
@@ -305,6 +306,10 @@ export class IrcApi extends runtime.BaseAPI {
 
         if (requestParameters.nick) {
             queryParameters['nick'] = requestParameters.nick;
+        }
+
+        if (requestParameters.yearTo !== undefined) {
+            queryParameters['yearTo'] = requestParameters.yearTo;
         }
 
         const headerParameters: runtime.HTTPHeaders = {};
