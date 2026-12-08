@@ -34,6 +34,11 @@ The UI setup goes normally by running ``yarn install`` and then ``yarn start``.
 
 Currently, only supports authentication using a Google account.
 
+The Browse left menu filters rows by date and optionally by an exact nick.
+Choose a suggested top nick for the selected channel or type a nick manually,
+then click Search. Clear Nick to include all nicks. The rows API accepts the
+optional `Criteria.Nick` query parameter alongside the existing date and paging criteria.
+
 ## Setting up (Draft)
 
 1. Clone the project. 

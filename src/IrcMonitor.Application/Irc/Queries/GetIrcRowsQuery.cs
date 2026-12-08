@@ -51,6 +51,11 @@ public class GetIrcRowsQueryHandler : IRequestHandler<GetIrcRowsQuery, GetIrcRow
 
         var query = _context.IrcRows.Where(x => x.ChannelId == channel.Id);
 
+        if (!string.IsNullOrWhiteSpace(criteria.Nick))
+        {
+            query = query.Where(x => x.Nick == criteria.Nick);
+        }
+
         if (criteria.To.HasValue)
         {
             query = query.Where(x => x.TimeStamp <= criteria.To.Value);

@@ -48,6 +48,7 @@ export interface IrcGetIrcChannelsRequest {
 export interface IrcGetIrcRowsRequest {
     criteriaFrom?: Date | null;
     criteriaTo?: Date | null;
+    criteriaNick?: string | null;
     criteriaChannelId?: string;
     criteriaPage?: number;
     criteriaPageSize?: number;
@@ -169,6 +170,10 @@ export class IrcApi extends runtime.BaseAPI {
 
         if (requestParameters.criteriaChannelId !== undefined) {
             queryParameters['Criteria.ChannelId'] = requestParameters.criteriaChannelId;
+        }
+
+        if (requestParameters.criteriaNick !== undefined) {
+            queryParameters['Criteria.Nick'] = requestParameters.criteriaNick;
         }
 
         if (requestParameters.criteriaPage !== undefined) {
