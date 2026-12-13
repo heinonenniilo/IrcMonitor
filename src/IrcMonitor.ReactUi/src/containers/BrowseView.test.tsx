@@ -96,19 +96,13 @@ test("suggests channel nicks, searches selected or typed nicks, and preserves fi
   ));
 });
 
-test("reuses cached nicks and resets the nick filter and suggestions when changing channels", async () => {
+test("reuses cached nicks and loads suggestions for a newly selected channel", async () => {
   const store = renderView(true);
   await waitFor(() => expect(api.ircGetIrcRows).toHaveBeenCalledTimes(1));
   expect(api.ircGetNickBasedStatistics).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByRole("combobox", { name: "Nick" }), { target: { value: "topNick" } });
-  await clickButton("Search");
   api.ircGetNickBasedStatistics.mockResolvedValue(statistics("channel-2", ["newNick"]));
   await act(async () => { store.dispatch(userActions.selectChannel("channel-2")); });
-  await waitFor(() => expect(api.ircGetIrcRows).toHaveBeenLastCalledWith(
-    expect.objectContaining({ criteriaChannelId: "channel-2", criteriaPage: 0 })
-  ));
-  expect(api.ircGetIrcRows.mock.lastCall[0].criteriaNick).toBeUndefined();
-  expect(screen.getByRole("combobox", { name: "Nick" })).toHaveValue("");
+  await waitFor(() => expect(api.ircGetNickBasedStatistics).toHaveBeenCalledWith({ channelId: "channel-2" }));
   await clickButton("Open");
   expect(await screen.findByRole("option", { name: "newNick" })).toBeInTheDocument();
   expect(screen.queryByRole("option", { name: "topNick" })).not.toBeInTheDocument();

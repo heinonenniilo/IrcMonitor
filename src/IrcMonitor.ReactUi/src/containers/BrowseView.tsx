@@ -8,7 +8,7 @@ import {
 import { GetIrcRowsVm, IrcGetIrcRowsRequest } from "api";
 import { SelectDateFromToComponent } from "components/SelectDateFromToComponent";
 import { AppContentWrapper } from "framework/AppContentWrapper";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getSelectecChannel } from "reducers/userReducer";
 import { getChannelOverviewNicks } from "reducers/ircReducer";
@@ -38,7 +38,7 @@ export const BrowseView: React.FC = () => {
   const overviewNicks = useSelector(getChannelOverviewNicks);
   const dispatch = useDispatch();
   const [rows, setRows] = useState<GridRowsProp>([]);
-  const searchContext = useRef<{ channelId: string; start: string | null; end: string | null }>();
+  const [hasSearchedWithQueryParams, setHasSearchedWithQueryParams] = useState(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const theme = useTheme();
   const drawDesktop = useMediaQuery(theme.breakpoints.up("lg"));
@@ -66,7 +66,10 @@ export const BrowseView: React.FC = () => {
         .ircGetIrcRows(criteria)
         .then((res) => {
           setRows(res.rows);
-          setResponse(res);
+          setResponse(() => {
+            setIsLoading(false);
+            return res;
+          });
         })
         .catch((err) => {
           console.error(err);
@@ -78,24 +81,20 @@ export const BrowseView: React.FC = () => {
     [useApi.ircApi]
   );
 
-  const startString = searchParams.get("start");
-  const endString = searchParams.get("end");
-
   useEffect(() => {
-    setRows([]);
-    setResponse(undefined);
-    setIsLoading(false);
-    if (channelId && useApi.ircApi) {
-      const previous = searchContext.current;
-      searchContext.current = { channelId, start: startString, end: endString };
-      if (previous?.channelId === channelId && previous.start === startString && previous.end === endString) {
-        handleFetchRows(criteria);
-      } else if (startString && endString) {
+    if (hasSearchedWithQueryParams) {
+      return;
+    }
+
+    const startString = searchParams.get("start");
+    const endString = searchParams.get("end");
+
+    if (channelId && useApi.ircApi && !hasSearchedWithQueryParams) {
+      if (startString && endString) {
         const momentStart = moment(startString, dateFormat).startOf("day");
         const momentEnd = moment(endString, dateFormat).endOf("day");
         handleFetchRows({
           ...defaultCriteria,
-          criteriaPageSize: pageSize,
           criteriaChannelId: channelId,
           criteriaFrom: momentStart.startOf("day").toDate(),
           criteriaTo: momentEnd.endOf("day").toDate()
@@ -103,13 +102,13 @@ export const BrowseView: React.FC = () => {
       } else {
         handleFetchRows({
           ...defaultCriteria,
-          criteriaPageSize: pageSize,
           criteriaChannelId: channelId
         });
       }
+      setHasSearchedWithQueryParams(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startString, endString, channelId, handleFetchRows, useApi.ircApi]);
+  }, [searchParams, channelId, hasSearchedWithQueryParams, handleFetchRows, useApi.ircApi]);
 
   useEffect(() => {
     if (!useApi.ircApi || !channelId || overviewNicks?.channelId === channelId) return;
@@ -134,7 +133,7 @@ export const BrowseView: React.FC = () => {
         return moment(params.value).format("DD.MM.YYYY HH:mm:ss");
       }
     },
-    { field: "nick", headerName: "Nick", minWidth: 100, sortable: false, filterable: false },
+    { field: "nick", headerName: "Nick", minWidth: 100, sortable: false, filterable: true },
     {
       field: "message",
       headerName: "Message",
@@ -150,7 +149,6 @@ export const BrowseView: React.FC = () => {
       titleParts={[{ text: "Browse" }]}
       leftMenu={
         <SelectDateFromToComponent
-          key={channelId}
           channelId={channelId}
           nicks={overviewNicks && overviewNicks.channelId === channelId ? overviewNicks.rows.labels : []}
           onSearch={(from: Date, to: Date, channelId: string, nick?: string) => {
