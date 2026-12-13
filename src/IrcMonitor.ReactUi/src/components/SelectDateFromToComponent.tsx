@@ -1,26 +1,30 @@
-import { Box, Button, TextField } from "@mui/material";
+import { Autocomplete, Box, Button, TextField } from "@mui/material";
 import { DesktopDatePicker } from "@mui/x-date-pickers";
 import React, { useEffect, useState } from "react";
 import moment from "moment";
 import { IrcGetIrcRowsRequest } from "api";
 
 export interface SelectDateFromToComponentProps {
-  onSearch: (from: Date, to: Date, channelId: string) => void;
+  onSearch: (from: Date, to: Date, channelId: string, nick?: string) => void;
   channelId: string | undefined;
   criteria: IrcGetIrcRowsRequest;
+  nicks: string[];
 }
 
 export const SelectDateFromToComponent: React.FC<SelectDateFromToComponentProps> = ({
   onSearch,
   channelId,
-  criteria
+  criteria,
+  nicks
 }) => {
   const [fromDate, setFromDate] = useState<moment.Moment>(moment().add(-5, "M"));
   const [toDate, setToDate] = useState<moment.Moment>(moment());
+  const [nick, setNick] = useState("");
 
   useEffect(() => {
     setFromDate(moment(criteria.criteriaFrom));
     setToDate(moment(criteria.criteriaTo));
+    setNick(criteria.criteriaNick ?? "");
   }, [criteria]);
 
   return (
@@ -53,10 +57,29 @@ export const SelectDateFromToComponent: React.FC<SelectDateFromToComponentProps>
         />
       </Box>
       <Box mt={2}>
+        <Autocomplete
+          freeSolo
+          forcePopupIcon
+          options={nicks}
+          value={nick || null}
+          inputValue={nick}
+          onInputChange={(_, value) => setNick(value)}
+          onChange={(_, value) => setNick(value ?? "")}
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              label="Nick"
+              helperText="Choose or type a nick. Leave empty for all nicks."
+            />
+          )}
+        />
+      </Box>
+      <Box mt={2}>
         <Button
           variant="outlined"
+          disabled={!channelId}
           onClick={() => {
-            onSearch(fromDate.toDate(), toDate.toDate(), channelId);
+            onSearch(fromDate.toDate(), toDate.toDate(), channelId, nick || undefined);
           }}
         >
           Search

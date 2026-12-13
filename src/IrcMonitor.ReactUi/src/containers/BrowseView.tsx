@@ -9,8 +9,10 @@ import { GetIrcRowsVm, IrcGetIrcRowsRequest } from "api";
 import { SelectDateFromToComponent } from "components/SelectDateFromToComponent";
 import { AppContentWrapper } from "framework/AppContentWrapper";
 import React, { useCallback, useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { getSelectecChannel } from "reducers/userReducer";
+import { getChannelOverviewNicks } from "reducers/ircReducer";
+import { ircActions } from "actions/ircActions";
 import moment from "moment";
 import { useApiHook } from "hooks/useApiHook";
 import { useSearchParams } from "react-router-dom";
@@ -33,6 +35,8 @@ const defaultCriteria: IrcGetIrcRowsRequest = {
 export const BrowseView: React.FC = () => {
   const useApi = useApiHook();
   const channelId = useSelector(getSelectecChannel);
+  const overviewNicks = useSelector(getChannelOverviewNicks);
+  const dispatch = useDispatch();
   const [rows, setRows] = useState<GridRowsProp>([]);
   const [hasSearchedWithQueryParams, setHasSearchedWithQueryParams] = useState(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -106,6 +110,20 @@ export const BrowseView: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams, channelId, hasSearchedWithQueryParams, handleFetchRows, useApi.ircApi]);
 
+  useEffect(() => {
+    if (!useApi.ircApi || !channelId || overviewNicks?.channelId === channelId) {
+      return;
+    }
+    useApi.ircApi
+      .ircGetNickBasedStatistics({ channelId })
+      .then((res) => {
+        dispatch(ircActions.storeChannelOverviewStatistics(res));
+      })
+      .catch((err) => {
+        console.error(err);
+      });
+  }, [useApi.ircApi, channelId, overviewNicks?.channelId, dispatch]);
+
   const columns: GridColDef[] = [
     {
       field: "timeStamp",
@@ -134,12 +152,14 @@ export const BrowseView: React.FC = () => {
       leftMenu={
         <SelectDateFromToComponent
           channelId={channelId}
-          onSearch={(from: Date, to: Date, channelId: string) => {
+          nicks={overviewNicks && overviewNicks.channelId === channelId ? overviewNicks.rows.labels : []}
+          onSearch={(from: Date, to: Date, channelId: string, nick?: string) => {
             handleFetchRows({
               ...criteria,
               criteriaChannelId: channelId,
               criteriaFrom: from,
               criteriaTo: to,
+              criteriaNick: nick,
               criteriaPage: 0
             });
           }}
