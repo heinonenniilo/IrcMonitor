@@ -61,24 +61,24 @@ async function clickButton(name: string) {
 test("suggests channel nicks, searches selected or typed nicks, and preserves filters when paging and sorting", async () => {
   renderView();
   await waitFor(() => expect(api.ircGetNickBasedStatistics).toHaveBeenCalledWith(
-    { channelId: "channel-1" }, expect.anything()
+    { channelId: "channel-1" }
   ));
   const nick = screen.getByRole("combobox", { name: "Nick" });
   await clickButton("Open");
   fireEvent.click(await screen.findByRole("option", { name: "topNick" }));
   await clickButton("Search");
   await waitFor(() => expect(api.ircGetIrcRows).toHaveBeenLastCalledWith(
-    expect.objectContaining({ criteriaNick: "topNick", criteriaPage: 0 }), expect.anything()
+    expect.objectContaining({ criteriaNick: "topNick", criteriaPage: 0 })
   ));
   await clickButton("Next page");
   await waitFor(() => expect(api.ircGetIrcRows).toHaveBeenLastCalledWith(
-    expect.objectContaining({ criteriaNick: "topNick", criteriaPage: 1 }), expect.anything()
+    expect.objectContaining({ criteriaNick: "topNick", criteriaPage: 1 })
   ));
 
   fireEvent.change(nick, { target: { value: "manual[nick]" } });
   await clickButton("Search");
   await waitFor(() => expect(api.ircGetIrcRows).toHaveBeenLastCalledWith(
-    expect.objectContaining({ criteriaNick: "manual[nick]", criteriaPage: 0 }), expect.anything()
+    expect.objectContaining({ criteriaNick: "manual[nick]", criteriaPage: 0 })
   ));
   await clickButton("30 per page");
   await clickButton("Sort rows");
@@ -86,13 +86,13 @@ test("suggests channel nicks, searches selected or typed nicks, and preserves fi
     expect.objectContaining({
       criteriaNick: "manual[nick]", criteriaPage: 0, criteriaPageSize: 30,
       criteriaSortColumn: "timeStamp", criteriaIsAscendingOrder: false
-    }), expect.anything()
+    })
   ));
 
   fireEvent.click(screen.getByTitle("Clear"));
   await clickButton("Search");
   await waitFor(() => expect(api.ircGetIrcRows).toHaveBeenLastCalledWith(
-    expect.objectContaining({ criteriaNick: undefined, criteriaPage: 0 }), expect.anything()
+    expect.objectContaining({ criteriaNick: undefined, criteriaPage: 0 })
   ));
 });
 
@@ -105,7 +105,7 @@ test("reuses cached nicks and resets the nick filter and suggestions when changi
   api.ircGetNickBasedStatistics.mockResolvedValue(statistics("channel-2", ["newNick"]));
   await act(async () => { store.dispatch(userActions.selectChannel("channel-2")); });
   await waitFor(() => expect(api.ircGetIrcRows).toHaveBeenLastCalledWith(
-    expect.objectContaining({ criteriaChannelId: "channel-2", criteriaPage: 0 }), expect.anything()
+    expect.objectContaining({ criteriaChannelId: "channel-2", criteriaPage: 0 })
   ));
   expect(api.ircGetIrcRows.mock.lastCall[0].criteriaNick).toBeUndefined();
   expect(screen.getByRole("combobox", { name: "Nick" })).toHaveValue("");
@@ -121,6 +121,6 @@ test("manual entry works when the channel has no nick statistics", async () => {
   fireEvent.change(screen.getByRole("combobox", { name: "Nick" }), { target: { value: "unlisted" } });
   await clickButton("Search");
   await waitFor(() => expect(api.ircGetIrcRows).toHaveBeenLastCalledWith(
-    expect.objectContaining({ criteriaNick: "unlisted" }), expect.anything()
+    expect.objectContaining({ criteriaNick: "unlisted" })
   ));
 });

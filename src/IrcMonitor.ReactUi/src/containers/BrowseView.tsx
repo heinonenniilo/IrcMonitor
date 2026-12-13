@@ -38,7 +38,6 @@ export const BrowseView: React.FC = () => {
   const overviewNicks = useSelector(getChannelOverviewNicks);
   const dispatch = useDispatch();
   const [rows, setRows] = useState<GridRowsProp>([]);
-  const rowsRequest = useRef<AbortController>();
   const searchContext = useRef<{ channelId: string; start: string | null; end: string | null }>();
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const theme = useTheme();
@@ -60,25 +59,19 @@ export const BrowseView: React.FC = () => {
       if (!api) {
         return;
       }
-      rowsRequest.current?.abort();
-      const controller = new AbortController();
-      rowsRequest.current = controller;
       setCriteria(criteria);
 
       setIsLoading(true);
       api
-        .ircGetIrcRows(criteria, { signal: controller.signal })
+        .ircGetIrcRows(criteria)
         .then((res) => {
-          if (controller.signal.aborted) return;
           setRows(res.rows);
           setResponse(res);
         })
         .catch((err) => {
-          if (controller.signal.aborted) return;
           console.error(err);
         })
         .finally(() => {
-          if (controller.signal.aborted) return;
           setIsLoading(false);
         });
     },
@@ -115,24 +108,19 @@ export const BrowseView: React.FC = () => {
         });
       }
     }
-    return () => rowsRequest.current?.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startString, endString, channelId, handleFetchRows, useApi.ircApi]);
 
   useEffect(() => {
     if (!useApi.ircApi || !channelId || overviewNicks?.channelId === channelId) return;
-    const controller = new AbortController();
     useApi.ircApi
-      .ircGetNickBasedStatistics({ channelId }, { signal: controller.signal })
+      .ircGetNickBasedStatistics({ channelId })
       .then((res) => {
-        if (!controller.signal.aborted) {
-          dispatch(ircActions.storeChannelOverviewStatistics(res));
-        }
+        dispatch(ircActions.storeChannelOverviewStatistics(res));
       })
       .catch((err) => {
-        if (!controller.signal.aborted) console.error(err);
+        console.error(err);
       });
-    return () => controller.abort();
   }, [useApi.ircApi, channelId, overviewNicks?.channelId, dispatch]);
 
   const columns: GridColDef[] = [
