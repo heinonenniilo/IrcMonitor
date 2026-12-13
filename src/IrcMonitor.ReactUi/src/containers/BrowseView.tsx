@@ -111,7 +111,9 @@ export const BrowseView: React.FC = () => {
   }, [searchParams, channelId, hasSearchedWithQueryParams, handleFetchRows, useApi.ircApi]);
 
   useEffect(() => {
-    if (!useApi.ircApi || !channelId || overviewNicks?.channelId === channelId) return;
+    if (!useApi.ircApi || !channelId || overviewNicks?.channelId === channelId) {
+      return;
+    }
     useApi.ircApi
       .ircGetNickBasedStatistics({ channelId })
       .then((res) => {
