@@ -60,6 +60,10 @@ jobs:
         working-directory: src/IrcMonitor.ReactUi
         run: npm ci
 
+      - name: Run React UI tests
+        working-directory: src/IrcMonitor.ReactUi
+        run: npm run test:ci
+
       # Build React UI
       - name: Build React UI
         working-directory: src/IrcMonitor.ReactUi
