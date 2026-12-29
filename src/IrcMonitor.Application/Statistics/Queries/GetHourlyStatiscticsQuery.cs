@@ -10,7 +10,7 @@ public class GetHourlyStatiscticsQuery: IRequest<StatisticsVmBase>
 {
     public Guid ChannelId { get; set; }
     public List<string> Nick { get; set; }
-    public int ?Year { get; set; }
+    public List<int> Years { get; set; } = new List<int>();
     public int ?Month { get; set; }
 }
 
@@ -41,9 +41,10 @@ public class GetHourlyStatiscticsQueryHandler : IRequestHandler<GetHourlyStatisc
 
         var query = _context.TimeGroupedRows.Where(x => x.ChannelId == channel.Id);
 
-        if (request.Year.HasValue) {
+        var years = (request.Years ?? new List<int>()).Distinct().OrderBy(y => y).ToList();
+        if (years.Count > 0) {
 
-            query = query.Where(x => x.Year == request.Year.Value);
+            query = query.Where(x => years.Contains(x.Year));
         }
 
         if (request.Month.HasValue)
@@ -88,6 +89,7 @@ public class GetHourlyStatiscticsQueryHandler : IRequestHandler<GetHourlyStatisc
             return new StatisticsVmBase()
             {
                 ChannelId = channel.Guid,
+                Years = years,
                 Rows = new BarChartReturnModel()
                 {
                     DataSets= dataSets,
@@ -125,6 +127,7 @@ public class GetHourlyStatiscticsQueryHandler : IRequestHandler<GetHourlyStatisc
             return new StatisticsVmBase()
             {
                 ChannelId = request.ChannelId,
+                Years = years,
                 Rows = m
             };
 

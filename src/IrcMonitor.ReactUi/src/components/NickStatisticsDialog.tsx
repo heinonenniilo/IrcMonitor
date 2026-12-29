@@ -71,7 +71,7 @@ export const NickStatisticsDialog: React.FC<NickStatisticsDialogProps> = ({
       >
         <DialogTitle>
           {`Statistics for nick: ${params?.nick}, channel: ${matchingChannel?.name}`}
-          {params?.year ? `, year: ${params?.year}` : null}
+          {params?.years?.length ? `, years: ${params.years.join(", ")}` : null}
           {params?.month ? `, month: ${params?.month}` : null}
         </DialogTitle>
         <DialogContent sx={{ flex: 1, maxWidth: "100%", display: "flex" }}>

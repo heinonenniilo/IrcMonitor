@@ -15,7 +15,7 @@ import {
   getSelectedNicks
 } from "reducers/ircReducer";
 import { getChannels, getSelectecChannel } from "reducers/userReducer";
-import { routes } from "utilities/routes";
+import { routes, statisticsYearsSearch } from "utilities/routes";
 
 export const NickOverviewStatistics: React.FC = () => {
   const [response, setResponse] = useState<OverviewStatisticsVm | undefined>(undefined);
@@ -87,7 +87,7 @@ export const NickOverviewStatistics: React.FC = () => {
 
   const handleClickYear = (index: number) => {
     const correspondingYear = response.rows.identifiers[index];
-    navigate(`${routes.nickOverView}/${correspondingYear}`);
+    navigate({ pathname: routes.nickYearly, search: statisticsYearsSearch([correspondingYear]) });
   };
   return (
     <AppContentWrapper

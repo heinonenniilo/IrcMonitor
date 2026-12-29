@@ -46,6 +46,12 @@ export interface OverviewStatisticsVm {
     year?: number | null;
     /**
      * 
+     * @type {Array<number>}
+     * @memberof OverviewStatisticsVm
+     */
+    years?: Array<number>;
+    /**
+     * 
      * @type {string}
      * @memberof OverviewStatisticsVm
      */
@@ -77,6 +83,7 @@ export function OverviewStatisticsVmFromJSONTyped(json: any, ignoreDiscriminator
         'rows': BarChartReturnModelFromJSON(json['rows']),
         'channelId': json['channelId'],
         'year': !exists(json, 'year') ? undefined : json['year'],
+        'years': !exists(json, 'years') ? undefined : json['years'],
         'channelName': json['channelName'],
     };
 }
@@ -93,6 +100,7 @@ export function OverviewStatisticsVmToJSON(value?: OverviewStatisticsVm | null):
         'rows': BarChartReturnModelToJSON(value.rows),
         'channelId': value.channelId,
         'year': value.year,
+        'years': value.years,
         'channelName': value.channelName,
     };
 }

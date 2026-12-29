@@ -4,16 +4,20 @@ import { IrcGetHourlyStatisticsRequest, StatisticsVmBase } from "api";
 import { OverviewStatisticsVm } from "api/models/OverviewStatisticsVm";
 import { BarChartComponent } from "components/BarChartComponent";
 import { NickStatisticsDialog } from "components/NickStatisticsDialog";
+import { YearlyViewMenu } from "components/YearlyViewMenu";
+import { years } from "constants/conts";
 import { AppContentWrapper } from "framework/AppContentWrapper";
 import { useApiHook } from "hooks/useApiHook";
+import { useStatisticsYears } from "hooks/useStatisticsYears";
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router";
 import { getSelectecChannel } from "reducers/userReducer";
-import { routes } from "utilities/routes";
+import { routes, statisticsYearsSearch } from "utilities/routes";
 
 export const OverViewStatisticsView: React.FC = () => {
   const selectedChannel = useSelector(getSelectecChannel);
+  const { selectedYears, setSelectedYears } = useStatisticsYears(true);
 
   const [response, setResponse] = useState<OverviewStatisticsVm | undefined>(undefined);
 
@@ -32,34 +36,46 @@ export const OverViewStatisticsView: React.FC = () => {
 
   useEffect(() => {
     if (selectedChannel && apiHook.ircApi) {
+      const controller = new AbortController();
+      const { signal } = controller;
+      const filters = { channelId: selectedChannel, years: selectedYears.length ? selectedYears : undefined };
       setIsLoadingOverViewData(true);
+      setIsLoadingNickData(true);
 
       apiHook.ircApi
-        .ircGetNickBasedStatistics({
-          channelId: selectedChannel
-        })
+        .ircGetNickBasedStatistics(filters, { signal })
         .then((res) => {
+          if (signal.aborted) return;
+
           setNickResponse(res);
-          dispatch(ircActions.storeChannelOverviewStatistics(res));
+          if (!selectedYears.length) dispatch(ircActions.storeChannelOverviewStatistics(res));
           setIsLoadingNickData(false);
         })
         .catch((er) => {
+          if (signal.aborted) return;
+
           console.error(er);
           setIsLoadingNickData(false);
         });
 
       apiHook.ircApi
-        .ircGetOverviewStatistics({ channelId: selectedChannel })
+        .ircGetOverviewStatistics(filters, { signal })
         .then((res) => {
+          if (signal.aborted) return;
+
           setResponse(res);
           setIsLoadingOverViewData(false);
         })
         .catch((err) => {
+          if (signal.aborted) return;
+
           setIsLoadingOverViewData(false);
           console.error(err);
         });
+
+      return () => controller.abort();
     }
-  }, [selectedChannel, apiHook.ircApi, dispatch]);
+  }, [selectedChannel, selectedYears, apiHook.ircApi, dispatch]);
 
   const handleOnClickYear = (index: number) => {
     if (!response) {
@@ -69,7 +85,7 @@ export const OverViewStatisticsView: React.FC = () => {
     const correspondingRow = response.rows.identifiers[index];
 
     if (correspondingRow) {
-      navigate(`${routes.statistics}/${correspondingRow}`);
+      navigate({ pathname: routes.yearlyStatistics, search: statisticsYearsSearch([correspondingRow]) });
     }
   };
 
@@ -86,6 +102,11 @@ export const OverViewStatisticsView: React.FC = () => {
     <AppContentWrapper
       isLoading={isLoadingOverViewData || isLoadingNickData}
       titleParts={[{ text: `Overview statistics ${response?.channelName ?? ""}` }]}
+      leftMenu={
+        <Box sx={{ maxWidth: "304px" }}>
+          <YearlyViewMenu years={years} selectedYears={selectedYears} onChangeYears={setSelectedYears} allowEmptyYears />
+        </Box>
+      }
     >
       <NickStatisticsDialog
         isOpen={userStatisticsRequest !== undefined}

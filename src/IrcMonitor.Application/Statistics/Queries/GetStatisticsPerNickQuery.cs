@@ -9,15 +9,15 @@ using Microsoft.EntityFrameworkCore;
 namespace IrcMonitor.Application.Statistics.Queries;
 public class GetStatisticsPerNickQuery: IRequest<StatisticsVmBase>
 {
-    public GetStatisticsPerNickQuery(Guid channelId, int ?year = null, int ?month = null)
+    public GetStatisticsPerNickQuery(Guid channelId, List<int> years = null, int ?month = null)
     {
         ChannelId = channelId;
-        Year = year;
+        Years = years;
         Month = month;
     }
     [Required]
     public Guid ChannelId { get; set; }
-    public int? Year { get; set; } 
+    public List<int> Years { get; set; }
     public int? Month { get; set; }
 }
 
@@ -48,9 +48,10 @@ public class GetStatisticsPerNickQueryHandler : IRequestHandler<GetStatisticsPer
 
         var query = _context.TimeGroupedRows.Where(x => x.ChannelId == channel.Id);
 
-        if (request.Year.HasValue)
+        var years = (request.Years ?? new List<int>()).Distinct().OrderBy(y => y).ToList();
+        if (years.Count > 0)
         {
-            query = query.Where(x => x.Year == request.Year.Value);
+            query = query.Where(x => years.Contains(x.Year));
         }
 
         if (request.Month.HasValue)
@@ -70,7 +71,7 @@ public class GetStatisticsPerNickQueryHandler : IRequestHandler<GetStatisticsPer
         var ret = new StatisticsVmBase()
         {
             ChannelId = channel.Guid,
-            Year = request.Year,
+            Years = years,
             Rows = new BarChartReturnModel()
             {
                 Labels = labels,

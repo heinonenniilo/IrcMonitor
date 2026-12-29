@@ -4,6 +4,10 @@ export const routes = {
   processedLogFiles: "/management/processed-log-files",
   statistics: "/statistics",
   nickOverView: "/statistics/nicks",
-  nickYearly: "/statistics/nicks/:year",
-  yearlyStatistics: "/statistics/:year"
+  nickYearly: "/statistics/nicks/yearly",
+  yearlyStatistics: "/statistics/yearly"
 };
+
+export function statisticsYearsSearch(years: number[]): string {
+  return new URLSearchParams([...years].sort((a, b) => a - b).map((year) => ["years", String(year)])).toString();
+}

@@ -26,31 +26,31 @@ public class IrcController : ApiControllerBase
     // TODO COMBINE
 
     [HttpGet(template: "statistics/{channelId}")]
-    public async Task<OverviewStatisticsVm> GetOverviewStatistics([FromRoute] Guid channelId, [FromQuery] List<string> ?nick)
+    public async Task<OverviewStatisticsVm> GetOverviewStatistics([FromRoute] Guid channelId, [FromQuery] List<string> ?nick, [FromQuery] List<int> ?years)
     {
-        return await Mediator.Send(new GetOverviewStatisticsQuery(channelId, nick));
+        return await Mediator.Send(new GetOverviewStatisticsQuery(channelId, nick, years));
     }
 
-    [HttpGet(template: "statistics/{channelId}/{year}")]
-    public async Task<YearlyStatisticsVm> GetYearlyStatistics([FromRoute] Guid channelId, [FromRoute] int year, [FromQuery] List<string> ?nick)
+    [HttpGet(template: "statistics/yearly/{channelId}")]
+    public async Task<YearlyStatisticsVm> GetYearlyStatistics([FromRoute] Guid channelId, [FromQuery] List<int> years, [FromQuery] List<string> ?nick)
     {
-        return await Mediator.Send(new GetYearlyStatisticsQuery(year, channelId, nick));
+        return await Mediator.Send(new GetYearlyStatisticsQuery(years, channelId, nick));
     }
 
     [HttpGet(template: "statistics/nicks/{channelId}")]
-    public async Task<StatisticsVmBase> GetNickBasedStatistics([FromRoute] Guid channelId, [FromQuery] int? year, [FromQuery] int? month)
+    public async Task<StatisticsVmBase> GetNickBasedStatistics([FromRoute] Guid channelId, [FromQuery] List<int> years, [FromQuery] int? month)
     {
-        return await Mediator.Send(new GetStatisticsPerNickQuery(channelId, year, month));
+        return await Mediator.Send(new GetStatisticsPerNickQuery(channelId, years, month));
     }
 
     [HttpGet(template: "statistics/hourly/{channelId}")]
     [Authorize(Roles = "Viewer,Admin")]
-    public async Task<StatisticsVmBase> GetHourlyStatistics([FromRoute] Guid channelId, [FromQuery] int? year, [FromQuery] int? month, [FromQuery] List<string> ?nick)
+    public async Task<StatisticsVmBase> GetHourlyStatistics([FromRoute] Guid channelId, [FromQuery] List<int> years, [FromQuery] int? month, [FromQuery] List<string> ?nick)
     {
         return await Mediator.Send(new GetHourlyStatiscticsQuery()
         {
             ChannelId = channelId,
-            Year = year,
+            Years = years,
             Month = month,
             Nick = nick
         });

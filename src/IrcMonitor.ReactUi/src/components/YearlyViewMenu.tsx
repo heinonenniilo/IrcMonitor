@@ -1,4 +1,5 @@
-import { Box, FormControl, InputLabel, MenuItem, Select, Tooltip } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
+import { Box, FormControl, IconButton, InputAdornment, InputLabel, MenuItem, Select, Tooltip } from "@mui/material";
 import React, { useState } from "react";
 import { getFormattedNumber } from "utilities/numberFormatterUtils";
 
@@ -11,41 +12,53 @@ export interface YearlyViewMenuProps {
   years?: number[];
   nicks?: NickWithCount[];
 
-  selectedYear?: number;
+  selectedYears?: number[];
+  allowEmptyYears?: boolean;
   selectedNicks?: string[];
-  onChangeYear?: (year: number) => void;
+  onChangeYears?: (years: number[]) => void;
   onChangeNick?: (nick: string, select: boolean) => void;
 }
 
 export const YearlyViewMenu: React.FC<YearlyViewMenuProps> = ({
   years,
   nicks,
-  selectedYear,
+  selectedYears,
+  allowEmptyYears = false,
   selectedNicks,
-  onChangeYear,
+  onChangeYears,
   onChangeNick
 }) => {
   const [isNickMenuOpen, setIsNickMenuOpen] = useState(false);
   return (
     <>
-      {years && years.length > 0 ? (
+      {years?.length > 0 && selectedYears ? (
         <FormControl fullWidth>
-          <InputLabel id="year-select-label">Year</InputLabel>
-          <Select
-            labelId="year-select-label"
-            id="year-select"
-            value={selectedYear ?? 2022}
-            label="Year"
+          <InputLabel id="years-select-label" shrink={allowEmptyYears || undefined}>Years</InputLabel>
+          <Select<number[]>
+            labelId="years-select-label"
+            id="years-select"
+            label="Years"
+            multiple
+            displayEmpty={allowEmptyYears}
+            value={selectedYears}
+            endAdornment={allowEmptyYears && selectedYears.length > 0 ? (
+              <InputAdornment position="end" sx={{ mr: 2 }}>
+                <IconButton size="small" aria-label="Clear year filter" onClick={() => onChangeYears?.([])}>
+                  <CloseIcon fontSize="small" />
+                </IconButton>
+              </InputAdornment>
+            ) : undefined}
+            onChange={({ target: { value } }) => {
+              const nextYears = typeof value === "string" ? value.split(",").map(Number) : value;
+              if (allowEmptyYears || nextYears.length > 0) {
+                onChangeYears?.(nextYears);
+              }
+            }}
+            renderValue={(value) => value.length ? value.join(", ") : "All years"}
           >
-            {years.map((y) => (
-              <MenuItem
-                value={y}
-                key={`year-${y}`}
-                onClick={() => {
-                  onChangeYear && onChangeYear(y);
-                }}
-              >
-                {y}
+            {years.map((year) => (
+              <MenuItem key={year} value={year}>
+                {year}
               </MenuItem>
             ))}
           </Select>

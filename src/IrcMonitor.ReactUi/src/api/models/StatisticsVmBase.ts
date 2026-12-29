@@ -44,6 +44,12 @@ export interface StatisticsVmBase {
      * @memberof StatisticsVmBase
      */
     year?: number | null;
+    /**
+     * 
+     * @type {Array<number>}
+     * @memberof StatisticsVmBase
+     */
+    years?: Array<number>;
 }
 
 /**
@@ -70,6 +76,7 @@ export function StatisticsVmBaseFromJSONTyped(json: any, ignoreDiscriminator: bo
         'rows': BarChartReturnModelFromJSON(json['rows']),
         'channelId': json['channelId'],
         'year': !exists(json, 'year') ? undefined : json['year'],
+        'years': !exists(json, 'years') ? undefined : json['years'],
     };
 }
 
@@ -85,6 +92,7 @@ export function StatisticsVmBaseToJSON(value?: StatisticsVmBase | null): any {
         'rows': BarChartReturnModelToJSON(value.rows),
         'channelId': value.channelId,
         'year': value.year,
+        'years': value.years,
     };
 }
 

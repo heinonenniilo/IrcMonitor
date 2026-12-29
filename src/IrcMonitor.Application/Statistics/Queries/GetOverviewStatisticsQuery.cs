@@ -9,16 +9,18 @@ using Microsoft.EntityFrameworkCore;
 namespace IrcMonitor.Application.Statistics.Queries;
 public class GetOverviewStatisticsQuery: IRequest<OverviewStatisticsVm>
 {
-    public GetOverviewStatisticsQuery(Guid channelId, List<string> nick)
+    public GetOverviewStatisticsQuery(Guid channelId, List<string>? nick, List<int>? years)
     {
         ChannelId = channelId;
         Nick = nick;
+        Years = years;
     }
     public Guid ChannelId { get; set; }
 
-    public List<string> Nick { get; set; } = null;
-}
+    public List<string>? Nick { get; set; } = null;
 
+    public List<int>? Years { get; set; } = null;
+}
 
 public class GetOverviewStatisticsQueryHandler : IRequestHandler<GetOverviewStatisticsQuery, OverviewStatisticsVm>
 {
@@ -48,12 +50,16 @@ public class GetOverviewStatisticsQueryHandler : IRequestHandler<GetOverviewStat
 
         IQueryable<TimeGroupedRow> query = _context.TimeGroupedRows.Where(x => x.ChannelId == channel.Id);
 
-
         var hasNickFilter = false;
         if (request.Nick != null && request.Nick.Any())
         {
             hasNickFilter = true;
             query = query.Where(x => request.Nick.Contains(x.Nick));
+        }
+
+        if (request.Years != null && request.Years.Any())
+        {
+            query = query.Where(x => request.Years.Contains(x.Year));
         }
 
         if (hasNickFilter)
