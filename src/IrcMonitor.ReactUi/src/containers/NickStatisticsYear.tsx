@@ -1,32 +1,30 @@
 import { Box } from "@mui/material";
 import { ircActions } from "actions/ircActions";
-import { StatisticsVmBase, YearlyStatisticsVm } from "api";
+import { BarChartReturnModel, YearlyStatisticsVm } from "api";
 import { BarChartComponent } from "components/BarChartComponent";
 import { YearlyViewMenu } from "components/YearlyViewMenu";
 import { years } from "constants/conts";
 import { AppContentWrapper } from "framework/AppContentWrapper";
 import { useApiHook } from "hooks/useApiHook";
+import { useStatisticsYears } from "hooks/useStatisticsYears";
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, useParams } from "react-router-dom";
 import {
   getChannelYearlyNicks,
   getSelectedNicks,
   getYearlyNicksWithCount
 } from "reducers/ircReducer";
 import { getChannels, getSelectecChannel } from "reducers/userReducer";
-import { routes } from "utilities/routes";
+import { routes, statisticsYearsSearch } from "utilities/routes";
 
 export const NickStatisticsYear: React.FC = () => {
-  const { year } = useParams<{ year: string }>();
-
-  const navigate = useNavigate();
+  const { selectedYears, setSelectedYears } = useStatisticsYears();
   const dispatch = useDispatch();
 
   const [yearlyResponse, setYearlyResponse] = useState<YearlyStatisticsVm | undefined>(undefined);
-  const [hourlyResponse, setHourlyResponse] = useState<StatisticsVmBase | undefined>(undefined);
+  const [hourlyRows, setHourlyRows] = useState<BarChartReturnModel>();
   const [isLoadingYearlyStatistics, setIsLoadingYearlyStatistics] = useState(false);
-  const [isLoadingHourlyStata, setIsLoadingHourlyData] = useState(false);
+  const [isLoadingHourlyData, setIsLoadingHourlyData] = useState(false);
 
   const channels = useSelector(getChannels);
 
@@ -38,68 +36,70 @@ export const NickStatisticsYear: React.FC = () => {
   const apiHook = useApiHook();
 
   const matchingChannel = channels?.find((c) => c.guid === selectedChannel);
+  const cachedYears = channelYearlyStatistics?.years;
+  const hasCachedNicks = channelYearlyStatistics?.channelId === selectedChannel &&
+    cachedYears?.length === selectedYears.length &&
+    selectedYears.every((year, index) => year === cachedYears[index]);
 
   useEffect(() => {
-    if (apiHook.ircApi && selectedNicks && selectedNicks.length > 0 && selectedChannel && year) {
-      setIsLoadingYearlyStatistics(true);
-      setIsLoadingHourlyData(true);
-
-      const yearToUse = parseInt(year, 10);
-      apiHook.ircApi
-        .ircGetYearlyStatistics({
-          year: yearToUse,
-          channelId: selectedChannel,
-          nick: selectedNicks
-        })
-        .then((res) => {
-          setYearlyResponse(res);
-        })
-        .catch((er) => {
-          console.error(er);
-        })
-        .finally(() => {
-          setIsLoadingYearlyStatistics(false);
-        });
-
-      apiHook.ircApi
-        .ircGetHourlyStatistics({
-          channelId: selectedChannel,
-          nick: selectedNicks,
-          year: yearToUse
-        })
-        .then((res) => {
-          setHourlyResponse(res);
-        })
-        .catch((er) => {
-          console.error(er);
-        })
-        .finally(() => {
-          setIsLoadingHourlyData(false);
-        });
+    const { ircApi } = apiHook;
+    setYearlyResponse(undefined);
+    setHourlyRows(undefined);
+    if (!ircApi || !selectedNicks.length || !selectedChannel || !selectedYears.length) {
+      setIsLoadingYearlyStatistics(false);
+      setIsLoadingHourlyData(false);
+      return;
     }
-  }, [apiHook.ircApi, selectedNicks, selectedChannel, year]);
+
+    const controller = new AbortController();
+    const filters = { channelId: selectedChannel, nick: selectedNicks };
+    setIsLoadingYearlyStatistics(true);
+    setIsLoadingHourlyData(true);
+
+    ircApi.ircGetYearlyStatistics({ ...filters, years: selectedYears }, { signal: controller.signal })
+      .then((response) => {
+        if (!controller.signal.aborted) setYearlyResponse(response);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) console.error(error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoadingYearlyStatistics(false);
+      });
+
+    ircApi.ircGetHourlyStatistics({ ...filters, years: selectedYears }, { signal: controller.signal })
+      .then((response) => {
+        if (!controller.signal.aborted) setHourlyRows(response.rows);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) console.error(error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIsLoadingHourlyData(false);
+      });
+
+    return () => controller.abort();
+  }, [apiHook.ircApi, selectedNicks, selectedChannel, selectedYears]);
 
   useEffect(() => {
-    if (
-      apiHook.ircApi &&
-      year &&
-      (channelYearlyStatistics === undefined ||
-        channelYearlyStatistics.year !== parseInt(year, 10) ||
-        channelYearlyStatistics.channelId !== selectedChannel)
-    ) {
-      apiHook.ircApi
-        .ircGetNickBasedStatistics({
-          channelId: selectedChannel,
-          year: parseInt(year, 10)
-        })
-        .then((res) => {
-          dispatch(ircActions.storeChannelYearlyStatistics(res));
-        })
-        .catch((er) => {
-          console.error(er);
-        });
+    const { ircApi } = apiHook;
+    if (!ircApi || !selectedChannel || !selectedYears.length || hasCachedNicks) {
+      return;
     }
-  }, [year, channelYearlyStatistics, dispatch, apiHook.ircApi, selectedChannel]);
+
+    const controller = new AbortController();
+    ircApi.ircGetNickBasedStatistics({ channelId: selectedChannel, years: selectedYears }, { signal: controller.signal })
+      .then((response) => {
+        if (!controller.signal.aborted) {
+          dispatch(ircActions.storeChannelYearlyStatistics(response));
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) console.error(error);
+      });
+
+    return () => controller.abort();
+  }, [apiHook.ircApi, dispatch, hasCachedNicks, selectedChannel, selectedYears]);
 
   return (
     <AppContentWrapper
@@ -110,19 +110,17 @@ export const NickStatisticsYear: React.FC = () => {
         },
         { text: "nicks", to: `${routes.nickOverView}` },
         {
-          text: year,
-          to: `${routes.statistics}/${year}`
+          text: selectedYears.join(", "),
+          to: `${routes.yearlyStatistics}?${statisticsYearsSearch(selectedYears)}`
         }
       ]}
-      isLoading={isLoadingYearlyStatistics || isLoadingHourlyStata}
+      isLoading={isLoadingYearlyStatistics || isLoadingHourlyData}
       leftMenu={
         <YearlyViewMenu
           years={years}
-          onChangeYear={(year) => {
-            navigate(`${routes.nickOverView}/${year}`);
-          }}
-          selectedYear={year ? parseInt(year, 10) : undefined}
-          nicks={yearlyNicksWithCount}
+          onChangeYears={setSelectedYears}
+          selectedYears={selectedYears}
+          nicks={hasCachedNicks ? yearlyNicksWithCount : undefined}
           selectedNicks={selectedNicks}
           onChangeNick={(newNick: string, selected: boolean) => {
             if (selected) {
@@ -150,7 +148,7 @@ export const NickStatisticsYear: React.FC = () => {
         }}
       >
         <BarChartComponent
-          rows={hourlyResponse?.rows}
+          rows={hourlyRows}
           dataSetLabel={"Hour"}
           chartTitle="Hourly statistics"
           onClick={undefined}

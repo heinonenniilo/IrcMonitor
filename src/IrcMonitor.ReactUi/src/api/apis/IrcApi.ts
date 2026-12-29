@@ -36,7 +36,7 @@ import {
 
 export interface IrcGetHourlyStatisticsRequest {
     channelId: string;
-    year?: number | null;
+    years?: Array<number>;
     month?: number | null;
     nick?: Array<string> | null;
 }
@@ -59,18 +59,19 @@ export interface IrcGetIrcRowsRequest {
 
 export interface IrcGetNickBasedStatisticsRequest {
     channelId: string;
-    year?: number | null;
+    years?: Array<number>;
     month?: number | null;
 }
 
 export interface IrcGetOverviewStatisticsRequest {
     channelId: string;
     nick?: Array<string> | null;
+    years?: Array<number> | null;
 }
 
 export interface IrcGetYearlyStatisticsRequest {
     channelId: string;
-    year: number;
+    years?: Array<number>;
     nick?: Array<string> | null;
 }
 
@@ -88,8 +89,8 @@ export class IrcApi extends runtime.BaseAPI {
 
         const queryParameters: any = {};
 
-        if (requestParameters.year !== undefined) {
-            queryParameters['year'] = requestParameters.year;
+        if (requestParameters.years) {
+            queryParameters['years'] = requestParameters.years;
         }
 
         if (requestParameters.month !== undefined) {
@@ -168,12 +169,12 @@ export class IrcApi extends runtime.BaseAPI {
             queryParameters['Criteria.To'] = (requestParameters.criteriaTo as any).toISOString();
         }
 
-        if (requestParameters.criteriaChannelId !== undefined) {
-            queryParameters['Criteria.ChannelId'] = requestParameters.criteriaChannelId;
-        }
-
         if (requestParameters.criteriaNick !== undefined) {
             queryParameters['Criteria.Nick'] = requestParameters.criteriaNick;
+        }
+
+        if (requestParameters.criteriaChannelId !== undefined) {
+            queryParameters['Criteria.ChannelId'] = requestParameters.criteriaChannelId;
         }
 
         if (requestParameters.criteriaPage !== undefined) {
@@ -228,8 +229,8 @@ export class IrcApi extends runtime.BaseAPI {
 
         const queryParameters: any = {};
 
-        if (requestParameters.year !== undefined) {
-            queryParameters['year'] = requestParameters.year;
+        if (requestParameters.years) {
+            queryParameters['years'] = requestParameters.years;
         }
 
         if (requestParameters.month !== undefined) {
@@ -272,6 +273,10 @@ export class IrcApi extends runtime.BaseAPI {
             queryParameters['nick'] = requestParameters.nick;
         }
 
+        if (requestParameters.years) {
+            queryParameters['years'] = requestParameters.years;
+        }
+
         const headerParameters: runtime.HTTPHeaders = {};
 
         if (this.configuration && this.configuration.apiKey) {
@@ -302,11 +307,11 @@ export class IrcApi extends runtime.BaseAPI {
             throw new runtime.RequiredError('channelId','Required parameter requestParameters.channelId was null or undefined when calling ircGetYearlyStatistics.');
         }
 
-        if (requestParameters.year === null || requestParameters.year === undefined) {
-            throw new runtime.RequiredError('year','Required parameter requestParameters.year was null or undefined when calling ircGetYearlyStatistics.');
-        }
-
         const queryParameters: any = {};
+
+        if (requestParameters.years) {
+            queryParameters['years'] = requestParameters.years;
+        }
 
         if (requestParameters.nick) {
             queryParameters['nick'] = requestParameters.nick;
@@ -319,7 +324,7 @@ export class IrcApi extends runtime.BaseAPI {
         }
 
         const response = await this.request({
-            path: `/api/Irc/statistics/{channelId}/{year}`.replace(`{${"channelId"}}`, encodeURIComponent(String(requestParameters.channelId))).replace(`{${"year"}}`, encodeURIComponent(String(requestParameters.year))),
+            path: `/api/Irc/statistics/yearly/{channelId}`.replace(`{${"channelId"}}`, encodeURIComponent(String(requestParameters.channelId))),
             method: 'GET',
             headers: headerParameters,
             query: queryParameters,

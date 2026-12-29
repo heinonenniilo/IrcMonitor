@@ -36,7 +36,7 @@ public class IrcControllerTests : BaseTestFixture
     #region Statistics / access tests
     [Test]
     [TestCase("/api/irc/statistics/{channelId}")]
-    [TestCase("/api/irc/statistics/{channelId}/{year}")]
+    [TestCase("/api/irc/statistics/yearly/{channelId}?years={year}")]
     [TestCase("/api/irc/statistics/nicks/{channelId}")]
     [TestCase("/api/irc/statistics/hourly/{channelId}")]
     public async Task ShouldReturnStatusCodeOkWithAdminRightsForChannelStatistics(string pattern)
@@ -50,7 +50,7 @@ public class IrcControllerTests : BaseTestFixture
 
     [Test]
     [TestCase("/api/irc/statistics/{channelId}")]
-    [TestCase("/api/irc/statistics/{channelId}/{year}")]
+    [TestCase("/api/irc/statistics/yearly/{channelId}?years={year}")]
     [TestCase("/api/irc/statistics/nicks/{channelId}")]
     [TestCase("/api/irc/statistics/hourly/{channelId}")]
     public async Task ShouldReturnStatusCodeOkWithChannelViewerRoleForChannelStatistics(string pattern)
@@ -66,7 +66,7 @@ public class IrcControllerTests : BaseTestFixture
 
     [Test]
     [TestCase("/api/irc/statistics/{channelId}")]
-    [TestCase("/api/irc/statistics/{channelId}/{year}")]
+    [TestCase("/api/irc/statistics/yearly/{channelId}?years={year}")]
     [TestCase("/api/irc/statistics/nicks/{channelId}")]
     [TestCase("/api/irc/statistics/hourly/{channelId}")]
     public async Task ShouldReturnStatusCodeForbiddenWithChannelViewerRoleForADifferentChannelWhenRequestingChannelStatistics(string pattern)
@@ -81,7 +81,7 @@ public class IrcControllerTests : BaseTestFixture
 
     [Test]
     [TestCase("/api/irc/statistics/{channelId}")]
-    [TestCase("/api/irc/statistics/{channelId}/{year}")]
+    [TestCase("/api/irc/statistics/yearly/{channelId}?years={year}")]
     [TestCase("/api/irc/statistics/nicks/{channelId}")]
     [TestCase("/api/irc/statistics/hourly/{channelId}")]
     public async Task ShouldReturnForbiddenWithNoUserRolesForAChannelStatistics(string pattern)
